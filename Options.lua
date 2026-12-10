@@ -1,6 +1,6 @@
 -- The settings panel (Esc > Options > AddOns > Addon Spam Block, or /asb): three pages.
---   Addons   every installed addon, with its chat mode (Off / Login / Always), a Popups box and what it printed or
---            showed this session (hover a row for its last lines)
+--   Addons   every installed addon, with a "Block chat lines" button (Not blocked / Block at login / Block always),
+--            a "Block popups" box and what it printed or showed this session (hover a row for its last lines)
 --   Log      what was hidden, newest first, with Show (print the line or open the window again) and Allow
 --   Options  the login window's length, /reload, the summary line, chat pipeline addons and the window lists
 
@@ -12,7 +12,12 @@ local GOLD = { 1, 0.82, 0 }
 local GREY = { 0.55, 0.55, 0.55 }
 
 local CHAT_MODES = { "off", "login", "always" }
-local CHAT_LABEL = { off = "Off", login = "Login", always = "Always" }
+local CHAT_LABEL = { off = "Not blocked", login = "Block at login", always = "Block always" }
+local CHAT_HELP = {
+    off = "Its chat lines are always shown.",
+    login = "Its chat lines are hidden while you log in, then shown as normal.",
+    always = "Its chat lines are hidden all session (replies to commands you type still show).",
+}
 local CHAT_COLOR = { off = GREY, login = GOLD, always = { 1, 0.35, 0.3 } }
 
 local panel, category
@@ -148,15 +153,20 @@ local function BuildAddonsPage(page)
     end)
     active:SetPoint("LEFT", search, "RIGHT", 16, 0)
 
-    local x = { title = 10, chat = 270, popups = 362, stats = 420 }
-    local headers = { { "Addon", x.title }, { "Chat", x.chat + 18 }, { "Popups", x.popups - 6 },
+    local about = Text(page, "GameFontHighlightSmall",
+        "Pick what to block for each addon. An addon set to \"Not blocked\" with its box unticked is never touched.")
+    about:SetPoint("TOPLEFT", 16, -32)
+    about:SetPoint("RIGHT", -20, 0)
+
+    local x = { title = 10, chat = 236, popups = 384, stats = 436 }
+    local headers = { { "Addon", x.title }, { "Block chat lines", x.chat + 14 }, { "Block popups", x.popups - 20 },
         { "This session", x.stats } }
     for _, h in ipairs(headers) do
         local fs = Text(page, "GameFontNormalSmall", h[1])
-        fs:SetPoint("TOPLEFT", 8 + h[2], -34)
+        fs:SetPoint("TOPLEFT", 8 + h[2], -54)
     end
 
-    local list = Scroll(page, -50)
+    local list = Scroll(page, -70)
     local rows = {}
 
     local function ChatClick(self, mouse)
@@ -166,6 +176,29 @@ local function BuildAddonsPage(page)
         i = mouse == "RightButton" and (i - 2) % #CHAT_MODES + 1 or i % #CHAT_MODES + 1
         ns.SetRule(self.folder, "chat", CHAT_MODES[i])
         Refresh()
+        if GameTooltip:IsOwned(self) and self:GetScript("OnEnter") then self:GetScript("OnEnter")(self) end
+    end
+
+    local function ChatEnter(self)
+        local mode = (ns.Rule(self.folder) or {}).chat or "off"
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:AddLine("Block chat lines: " .. CHAT_LABEL[mode])
+        GameTooltip:AddLine(CHAT_HELP[mode], 1, 1, 1, true)
+        GameTooltip:AddLine(" ")
+        GameTooltip:AddLine("Click: Not blocked > Block at login > Block always. Right-click goes back.", 0.8, 0.8,
+            0.8, true)
+        GameTooltip:Show()
+    end
+
+    local function PopupsEnter(self)
+        local on = self:GetChecked()
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:AddLine("Block popups: " .. (on and "on" or "off"))
+        GameTooltip:AddLine(on and "Its popup windows (What's New, welcome, news) are hidden while you log in."
+            or "Its windows are never hidden.", 1, 1, 1, true)
+        GameTooltip:AddLine(" ")
+        GameTooltip:AddLine("Tick to hide them, untick to let them show.", 0.8, 0.8, 0.8, true)
+        GameTooltip:Show()
     end
 
     local function RowEnter(row)
@@ -178,10 +211,11 @@ local function BuildAddonsPage(page)
             GameTooltip:AddLine("Last lines this session:", GOLD[1], GOLD[2], GOLD[3])
             for _, line in ipairs(s.recent) do GameTooltip:AddLine(ns.Plain(line), 1, 1, 1, true) end
         end
+        local rule = ns.Rule(row.folder)
         GameTooltip:AddLine(" ")
-        GameTooltip:AddLine("Chat: Off, Login (only while logging in) or Always. Right-click goes back.", 0.8, 0.8,
-            0.8, true)
-        GameTooltip:AddLine("Popups: hide this addon's popup windows while logging in.", 0.8, 0.8, 0.8, true)
+        GameTooltip:AddLine("Chat lines: " .. CHAT_LABEL[rule and rule.chat or "off"], 0.8, 0.8, 0.8)
+        GameTooltip:AddLine("Popups: " .. ((rule and rule.popups) and "blocked at login" or "not blocked"), 0.8, 0.8,
+            0.8)
         GameTooltip:Show()
     end
 
@@ -196,10 +230,18 @@ local function BuildAddonsPage(page)
         row:SetScript("OnLeave", GameTooltip_Hide)
         row.name = OneLine(Text(row), x.chat - x.title - 8)
         row.name:SetPoint("LEFT", x.title, 0)
-        row.chat = Button(row, "Off", 80, ChatClick)
+        row.chat = Button(row, CHAT_LABEL.off, 140, ChatClick)
         row.chat:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+        row.chat:SetScript("OnEnter", ChatEnter)
+        row.chat:SetScript("OnLeave", GameTooltip_Hide)
         row.chat:SetPoint("LEFT", x.chat, 0)
-        row.popups = Check(row, nil, function(on) ns.SetRule(row.folder, "popups", on) Refresh() end)
+        row.popups = Check(row, nil, function(on)
+            ns.SetRule(row.folder, "popups", on)
+            Refresh()
+            if GameTooltip:IsOwned(row.popups) then PopupsEnter(row.popups) end
+        end)
+        row.popups:SetScript("OnEnter", PopupsEnter)
+        row.popups:SetScript("OnLeave", GameTooltip_Hide)
         row.popups:SetPoint("LEFT", x.popups, 0)
         row.stats = OneLine(Text(row, "GameFontHighlightSmall"), 200)
         row.stats:SetPoint("LEFT", x.stats, 0)
