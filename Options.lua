@@ -2,7 +2,8 @@
 --   Addons   every installed addon, with a "Block chat lines" button (Not blocked / Block at login / Block always),
 --            a "Block popups" box and what it printed or showed this session (hover a row for its last lines)
 --   Log      what was hidden, newest first, with Show (print the line or open the window again) and Allow
---   Options  the login window's length, /reload, the summary line and the windows picked by name
+--   Options  the login window's length, /reload, the summary line, and windows picked one by one (the picker:
+--            hover a window to highlight it, click to hide it at every login)
 
 local ADDON, ns = ...
 
@@ -401,13 +402,6 @@ end
 -- Options page
 --------------------------------------------------------------------------------
 
-local function SetToList(set)
-    local names = {}
-    for k in pairs(set) do names[#names + 1] = k end
-    table.sort(names)
-    return table.concat(names, ", ")
-end
-
 local function BuildOptionsPage(page)
     local y = -12
 
@@ -440,23 +434,49 @@ local function BuildOptionsPage(page)
     summary:SetPoint("TOPLEFT", 20, y)
     y = y - 40
 
-    local framesLabel = Text(page, "GameFontNormal", "Windows you picked")
+    local framesLabel = Text(page, "GameFontNormal", "Hide one particular window")
     framesLabel:SetPoint("TOPLEFT", 20, y)
-    local framesText = Text(page, "GameFontHighlightSmall")
-    framesText:SetPoint("TOPLEFT", 20, y - 18)
-    framesText:SetPoint("RIGHT", -20, 0)
-    framesText:SetWordWrap(true)
-    local clearFrames = Button(page, "Clear window lists", 150, function()
-        wipe(ns.db.frames)
-        Refresh()
-    end)
-    clearFrames:SetPoint("TOPLEFT", framesText, "BOTTOMLEFT", 0, -8)
+    local framesHelp = Text(page, "GameFontHighlightSmall",
+        "Click Pick a window, point at the window so it lights up, then click it. It will be hidden every time you "
+        .. "log in. Useful when a window shows up while this page is closed: open it again with /asb pick.")
+    framesHelp:SetPoint("TOPLEFT", 20, y - 18)
+    framesHelp:SetPoint("RIGHT", -20, 0)
+    framesHelp:SetWordWrap(true)
+    local pick = Button(page, "Pick a window...", 150, function() ns.StartPicker() end)
+    pick:SetPoint("TOPLEFT", framesHelp, "BOTTOMLEFT", 0, -8)
 
-    local help = Text(page, "GameFontHighlightSmall",
-        "To always hide one window at login, point at it and type /asb hide. Other commands: /asb log, /asb test.")
-    help:SetPoint("TOPLEFT", clearFrames, "BOTTOMLEFT", 0, -16)
-    help:SetPoint("RIGHT", -20, 0)
-    help:SetWordWrap(true)
+    local none = Text(page, "GameFontDisableSmall", "No windows picked yet.")
+    none:SetPoint("TOPLEFT", pick, "BOTTOMLEFT", 4, -10)
+    local frameRows = {}
+
+    local function RemoveClick(self)
+        local name = self:GetParent().frameName
+        ns.db.frames[name] = nil
+        local frame = ns.pickedNow and ns.pickedNow[name]
+        if frame then
+            ns.pickedNow[name] = nil
+            frame:Show()
+        end
+        Refresh()
+    end
+
+    local function FrameRow(i)
+        if frameRows[i] then return frameRows[i] end
+        local row = CreateFrame("Frame", nil, page)
+        row:SetSize(520, 22)
+        row:SetPoint("TOPLEFT", pick, "BOTTOMLEFT", 0, -6 - (i - 1) * 22)
+        row.name = OneLine(Text(row), 260)
+        row.name:SetPoint("LEFT", 4, 0)
+        row.state = Text(row, "GameFontHighlightSmall")
+        row.state:SetPoint("LEFT", 272, 0)
+        row.remove = Button(row, "Remove", 80, RemoveClick)
+        row.remove:SetPoint("LEFT", 400, 0)
+        frameRows[i] = row
+        return row
+    end
+
+    local help = Text(page, "GameFontDisableSmall", "Chat commands: /asb (this page), /asb pick, /asb log, /asb test.")
+    help:SetPoint("BOTTOMLEFT", 20, 14)
 
     refreshers.options = function()
         local db = ns.db
@@ -466,13 +486,24 @@ local function BuildOptionsPage(page)
         slider.syncing = false
         reload:SetChecked(db.onReload)
         summary:SetChecked(db.summary)
-        local hide, allow = {}, {}
-        for name, rule in pairs(db.frames) do
-            if rule == "hide" then hide[name] = true else allow[name] = true end
+        local names = {}
+        for name in pairs(db.frames) do names[#names + 1] = name end
+        table.sort(names)
+        for i, name in ipairs(names) do
+            local row = FrameRow(i)
+            row.frameName = name
+            row.name:SetText(name:gsub("|", "||"))
+            if db.frames[name] == "hide" then
+                row.state:SetText("Hidden at every login")
+                row.state:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
+            else
+                row.state:SetText("Never hidden")
+                row.state:SetTextColor(0.45, 0.85, 0.6)
+            end
+            row:Show()
         end
-        framesText:SetText(("Always hidden at login (picked with /asb hide): %s\nNever hidden (allowed from the Log): %s"):format(
-            next(hide) and SetToList(hide):gsub("|", "||") or "none",
-            next(allow) and SetToList(allow):gsub("|", "||") or "none"))
+        for i = #names + 1, #frameRows do frameRows[i]:Hide() end
+        none:SetShown(#names == 0)
     end
 end
 
@@ -560,8 +591,10 @@ local function Build()
     end
 end
 
-function ns.OpenOptions()
+-- page: optional "addons", "log" or "options" to open on.
+function ns.OpenOptions(page)
     Build()
+    if page then current = page end
     if category and Settings and Settings.OpenToCategory then
         Settings.OpenToCategory(category:GetID())
     elseif InterfaceOptionsFrame_OpenToCategory then
@@ -570,9 +603,177 @@ function ns.OpenOptions()
     else
         panel:Show()
     end
+    if page and PanelShown() then Select(page) end
 end
 
 -- Registered at login, so the page is in the AddOns list before /asb is ever typed.
 local loader = CreateFrame("Frame")
 loader:RegisterEvent("PLAYER_LOGIN")
 loader:SetScript("OnEvent", function() Build() end)
+
+--------------------------------------------------------------------------------
+-- Window picker: hover a window to highlight it, click it to hide it at every login
+--------------------------------------------------------------------------------
+
+local STRATA_ORDER = { BACKGROUND = 1, LOW = 2, MEDIUM = 3, HIGH = 4, DIALOG = 5, FULLSCREEN = 6,
+    FULLSCREEN_DIALOG = 7 }
+local BLUE = { 0.3, 0.7, 1 }
+
+local catcher, highlight, label, labelBg
+local target, reopen, elapsed = nil, false, 0
+ns.pickedNow = {} -- frame name -> frame the picker hid this session (shown again by Remove)
+
+-- The topmost window (a child of UIParent) under the mouse, or nil. Screen-sized holder frames don't count.
+local function WindowUnderMouse()
+    local best, bestStrata, bestLevel
+    local sw, sh = UIParent:GetSize()
+    local kids = { UIParent:GetChildren() }
+    for i = 1, #kids do
+        local f = kids[i]
+        if f ~= catcher and f ~= panel and not (f.IsForbidden and f:IsForbidden()) and f:IsVisible()
+            and f:IsMouseOver() and (not f.GetEffectiveAlpha or f:GetEffectiveAlpha() > 0.05) then
+            local strata = STRATA_ORDER[f:GetFrameStrata()]
+            local w, h = f:GetSize()
+            if strata and w > 0 and h > 0 and not (w >= sw * 0.9 and h >= sh * 0.9) then
+                local level = f:GetFrameLevel()
+                if not best or strata > bestStrata or (strata == bestStrata and level > bestLevel) then
+                    best, bestStrata, bestLevel = f, strata, level
+                end
+            end
+        end
+    end
+    return best
+end
+
+local function Describe(frame)
+    local name = frame:GetName()
+    local owner = ns.FrameOwner and ns.FrameOwner(frame)
+    local from = owner and owner ~= ADDON and (" |cffaaaaaafrom %s|r"):format(owner) or ""
+    if name then return ("|cffffd100%s|r%s"):format(name:gsub("|", "||"), from) end
+    return ("|cffffd100Unnamed window|r%s"):format(from)
+end
+
+local function SetTarget(frame)
+    if frame == target then return end
+    target = frame
+    if not frame then
+        highlight:Hide()
+        return
+    end
+    highlight:ClearAllPoints()
+    highlight:SetPoint("TOPLEFT", frame, "TOPLEFT")
+    highlight:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT")
+    label:SetText(Describe(frame))
+    labelBg:SetSize(label:GetStringWidth() + 12, label:GetStringHeight() + 8)
+    highlight:Show()
+end
+
+local function Stop()
+    if catcher and catcher:IsShown() then catcher:Hide() end
+end
+
+local function Pick(frame)
+    local name = frame:GetName()
+    local owner = ns.FrameOwner and ns.FrameOwner(frame)
+    if name then
+        ns.db.frames[name] = "hide"
+        ns.pickedNow[name] = frame
+        frame:Hide()
+        ns.Print(("%s will be hidden every time you log in. Undo it under Options in /asb."):format(
+            name:gsub("|", "||")))
+    elseif owner and owner ~= ADDON then
+        ns.SetRule(owner, "popups", true)
+        frame:Hide()
+        ns.Print(("that window has no name, so it can't be remembered on its own. Block popups is now on for %s "
+            .. "instead."):format(owner))
+    else
+        ns.Print("that window has no name and its addon is unknown, so it can't be hidden. Try ticking Block "
+            .. "popups for the addon it came from.")
+    end
+    Stop()
+end
+
+local function BuildPicker()
+    catcher = CreateFrame("Frame", "AddonSpamBlockPicker", UIParent)
+    catcher:SetAllPoints(UIParent)
+    catcher:SetFrameStrata("TOOLTIP")
+    catcher:EnableMouse(true)
+    catcher:Hide()
+    tinsert(UISpecialFrames, "AddonSpamBlockPicker") -- Escape cancels
+
+    local shade = catcher:CreateTexture(nil, "BACKGROUND")
+    shade:SetAllPoints()
+    shade:SetColorTexture(0, 0, 0, 0.2)
+
+    local bannerBg = catcher:CreateTexture(nil, "BORDER")
+    bannerBg:SetColorTexture(0, 0, 0, 0.75)
+    local banner = catcher:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    banner:SetPoint("TOP", 0, -100)
+    banner:SetText("Point at a window and click it to hide it every time you log in.")
+    local sub = catcher:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    sub:SetPoint("TOP", banner, "BOTTOM", 0, -6)
+    sub:SetText("Right-click or press Escape to cancel.")
+    bannerBg:SetPoint("TOP", banner, "TOP", 0, 10)
+    bannerBg:SetSize(math.max(banner:GetStringWidth(), sub:GetStringWidth()) + 32,
+        banner:GetStringHeight() + sub:GetStringHeight() + 26)
+
+    highlight = CreateFrame("Frame", nil, catcher)
+    highlight:SetFrameLevel(catcher:GetFrameLevel() + 10)
+    highlight:Hide()
+    local fill = highlight:CreateTexture(nil, "BACKGROUND")
+    fill:SetAllPoints()
+    fill:SetColorTexture(BLUE[1], BLUE[2], BLUE[3], 0.25)
+    local function Edge(p1, p2, w, h)
+        local t = highlight:CreateTexture(nil, "BORDER")
+        t:SetColorTexture(BLUE[1], BLUE[2], BLUE[3], 1)
+        t:SetPoint(p1)
+        t:SetPoint(p2)
+        if w then t:SetWidth(w) else t:SetHeight(h) end
+    end
+    Edge("TOPLEFT", "TOPRIGHT", nil, 2)
+    Edge("BOTTOMLEFT", "BOTTOMRIGHT", nil, 2)
+    Edge("TOPLEFT", "BOTTOMLEFT", 2, nil)
+    Edge("TOPRIGHT", "BOTTOMRIGHT", 2, nil)
+    labelBg = highlight:CreateTexture(nil, "ARTWORK")
+    labelBg:SetColorTexture(0, 0, 0, 0.85)
+    labelBg:SetPoint("BOTTOMLEFT", highlight, "TOPLEFT", 0, 2)
+    label = highlight:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    label:SetPoint("BOTTOMLEFT", labelBg, "BOTTOMLEFT", 6, 4)
+
+    catcher:SetScript("OnUpdate", function(_, dt)
+        elapsed = elapsed + dt
+        if elapsed < 0.03 then return end
+        elapsed = 0
+        SetTarget(WindowUnderMouse())
+    end)
+    catcher:SetScript("OnMouseDown", function(_, button)
+        if button == "RightButton" then
+            Stop()
+        elseif target then
+            Pick(target)
+        end
+    end)
+    catcher:SetScript("OnHide", function()
+        SetTarget(nil)
+        if reopen then
+            reopen = false
+            C_Timer.After(0, function() ns.OpenOptions("options") end)
+        end
+    end)
+end
+
+-- Starts the picker; the settings window steps aside while it runs and comes back after.
+function ns.StartPicker()
+    if InCombatLockdown() then
+        ns.Print("windows can't be picked in combat.")
+        return
+    end
+    if not catcher then BuildPicker() end
+    reopen = PanelShown()
+    if SettingsPanel and SettingsPanel:IsShown() then
+        if HideUIPanel then HideUIPanel(SettingsPanel) else SettingsPanel:Hide() end
+    end
+    if panel and panel:GetParent() == UIParent then panel:Hide() end
+    target = nil
+    catcher:Show()
+end

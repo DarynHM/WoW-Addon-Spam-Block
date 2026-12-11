@@ -38,6 +38,12 @@ Saved variable: `AddonSpamBlockDB` (per account). Slash: `/asb`, `/spamblock`.
   that hides it again during the login window. Owner: `frame:GetSourceLocation()` when the client has it, otherwise
   a `hooksecurefunc("CreateFrame")` record of named frames, otherwise the frame name's prefix. StaticPopups are caught
   by a `hooksecurefunc("StaticPopup_Show")` post-hook.
+- **Window picker (`Options.lua`, end of file):** "Pick a window..." on the Options page, or `/asb pick` (`/asb hide`
+  is an alias). A full-screen TOOLTIP-strata catcher takes the clicks; each 0.03 s it finds the topmost visible
+  UIParent child under the mouse (by strata, then frame level; screen-sized holders skipped) and draws a blue box with
+  the window's name and addon over it. Left-click stores `db.frames[name] = "hide"` and hides it now; an unnamed
+  window turns on Block popups for its addon instead. Right-click or Escape cancels. The Settings window steps aside
+  while picking and reopens on the Options page, which lists picked windows with Remove.
 - **Login window:** from load until `db.window` (default 60) seconds after the first PLAYER_ENTERING_WORLD; a /reload
   counts unless `db.onReload` is off.
 
@@ -45,8 +51,10 @@ Saved variable: `AddonSpamBlockDB` (per account). Slash: `/asb`, `/spamblock`.
 
 - Leatrix_Plus restores chat history through `AddMessage` after a /reload, so it shows many lines in the list. Those
   are only hidden if Leatrix_Plus itself is blocked.
-- Anonymous windows (NodeSight) can only be attributed with `GetSourceLocation`; without it, `/asb hide` can't
-  remember them either (no name).
+- Anonymous windows (NodeSight) can only be attributed with `GetSourceLocation`. The picker can't remember them by
+  name; it turns on Block popups for their addon instead (needs a known owner).
+- Settings panel text is for players, not developers: no internal terms (the 0.1.0 "chat pipeline" field confused
+  the user and was removed).
 
 ## Unverified in game (check with `/asb test`)
 

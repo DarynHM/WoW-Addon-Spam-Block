@@ -48,6 +48,12 @@ local function NewFrame(kind, name, parent)
     function f:CreateTexture() return NewFrame("Texture") end
     function f:GetFontString() return NewFrame("FontString") end
     function f:GetStringWidth() return 50 end
+    function f:GetStringHeight() return 12 end
+    function f:IsVisible() return self._shown end
+    function f:IsMouseOver() return self._mouse or false end
+    function f:GetSize() if self == UIParent then return 1920, 1080 end return 400, 300 end
+    function f:GetFrameLevel() return self._level or 1 end
+    function f:GetEffectiveAlpha() return 1 end
     if parent and parent._children then table.insert(parent._children, f) end
     if name then _G[name] = f end
     frames[#frames + 1] = f
@@ -211,6 +217,25 @@ ns.SetRule("RoadToSixty", "chat", "always")
 local count = #printed
 ChatFrame1:AddMessage("always line")
 eq("always blocks", #printed, count)
+
+-- The window picker: hover the topmost window, click to hide it at every login, Remove undoes it.
+InCombatLockdown = function() return false end
+local news = NewFrame("Frame", "SomeAddonNews", UIParent)
+news._strata, news._mouse = "DIALOG", true
+local under = NewFrame("Frame", "SomeAddonMain", UIParent)
+under._strata, under._mouse = "MEDIUM", true
+ns.StartPicker()
+local catcher = AddonSpamBlockPicker
+eq("picker shown", catcher:IsShown(), true)
+catcher._scripts.OnUpdate(catcher, 1)
+catcher._scripts.OnMouseDown(catcher, "LeftButton")
+eq("picked topmost", ns.db.frames.SomeAddonNews, "hide")
+eq("not the one below", ns.db.frames.SomeAddonMain, nil)
+eq("picked window hidden", news:IsShown(), false)
+eq("picker closed", catcher:IsShown(), false)
+ns.StartPicker()
+catcher._scripts.OnMouseDown(catcher, "RightButton")
+eq("right-click cancels", catcher:IsShown(), false)
 
 -- Options panel builds and refreshes
 ns.OpenOptions()

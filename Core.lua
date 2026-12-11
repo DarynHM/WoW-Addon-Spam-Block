@@ -223,7 +223,7 @@ local function CloseWindow()
 end
 
 --------------------------------------------------------------------------------
--- Mouse focus (for clicks and /asb hide)
+-- Mouse focus (for clicks)
 --------------------------------------------------------------------------------
 
 function ns.MouseFocus()
@@ -233,17 +233,6 @@ function ns.MouseFocus()
     elseif GetMouseFocus then
         return GetMouseFocus()
     end
-end
-
--- The frame's ancestor whose parent is UIParent (the window it belongs to), or the frame itself.
-function ns.TopFrame(frame)
-    local f = frame
-    while f and f.GetParent do
-        local parent = f:GetParent()
-        if not parent or parent == UIParent then return f end
-        f = parent
-    end
-    return frame
 end
 
 --------------------------------------------------------------------------------
@@ -305,23 +294,6 @@ end)
 -- Slash commands
 --------------------------------------------------------------------------------
 
-local function HideUnderMouse()
-    local focus = ns.MouseFocus()
-    if not focus or focus == WorldFrame then
-        ns.Print("point at a window, then type /asb hide (bind it to a macro to do that easily).")
-        return
-    end
-    local top = ns.TopFrame(focus)
-    local name = top.GetName and top:GetName()
-    if not name then
-        ns.Print("that window has no name, so it can't be remembered. Tick its addon's Popups box instead.")
-        return
-    end
-    ns.db.frames[name] = "hide"
-    ns.Print(("%s will be hidden at login."):format(name:gsub("|", "||")))
-    if ns.OnChange then ns.OnChange() end
-end
-
 local function ShowLog(count)
     local log = ns.db.log
     if #log == 0 then
@@ -354,14 +326,14 @@ SlashCmdList.ADDONSPAMBLOCK = function(msg)
     cmd = cmd:lower()
     if cmd == "" or cmd == "options" or cmd == "config" then
         if ns.OpenOptions then ns.OpenOptions() end
-    elseif cmd == "hide" then
-        HideUnderMouse()
+    elseif cmd == "pick" or cmd == "hide" then
+        if ns.StartPicker then ns.StartPicker() end
     elseif cmd == "log" then
         ShowLog(tonumber(rest) or 10)
     elseif cmd == "test" or cmd == "debug" then
         Diagnose()
     else
-        ns.Print("/asb: open the list. /asb hide: always hide the window under the mouse at login. "
+        ns.Print("/asb: open the settings. /asb pick: click a window to hide it at every login. "
             .. "/asb log [n]: the last hidden lines and windows. /asb test: check this client's support.")
     end
 end

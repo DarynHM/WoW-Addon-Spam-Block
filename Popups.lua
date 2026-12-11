@@ -3,7 +3,7 @@
 -- None of the installed addons use Blizzard's StaticPopup for their What's New window: each builds its own frame on
 -- UIParent and shows it a few seconds after login. So while the login window is open, a scanner looks at UIParent's
 -- children every SCAN_EVERY seconds, and a window that has just appeared is hidden when:
---   * it is listed as "hide" in AddonSpamBlockDB.frames (picked with /asb hide), or
+--   * it is listed as "hide" in AddonSpamBlockDB.frames (picked with the window picker), or
 --   * it looks like a popup (DIALOG or FULLSCREEN strata, closes with Escape, or a name such as ...WhatsNew) and the
 --     addon that made it has its Popups box ticked.
 -- A window listed as "allow" is never hidden. A hidden window gets an OnShow hook, so showing it again inside the
