@@ -21,7 +21,6 @@ end
 local SELF = '[string "@Interface/AddOns/!AddonSpamBlock/Chat.lua"]:60: in function \'AddMessage\''
 local PRINT_HANDLER = '[string "@Interface/AddOns/Blizzard_SharedXMLBase/Mainline/Dump.lua"]:12: in function <...>'
 local C_PRINT = "[C]: in function 'print'"
-local PRAT = { ["Prat-3.0"] = true }
 
 -- print() from an addon, through Blizzard's print handler
 eq("print", A.CallerAddon(stack(SELF, PRINT_HANDLER, C_PRINT,
@@ -43,15 +42,26 @@ eq("forevercore", A.CallerAddon(stack(SELF,
     '[string "@Interface/AddOns/SkillUpForever/Libs/ForeverCore/Core.lua"]:5: in function <...>',
     '[string "@Interface/AddOns/SkillUpForever/Core/Core.lua"]:440: in function <...>')), "SkillUpForever")
 
--- Prat in between: skipped as a pipeline addon
+-- Prat in between: a known chat addon, always skipped
 eq("prat event", A.CallerAddon(stack(SELF,
     '[string "@Interface/AddOns/Prat-3.0/addon/addon.lua"]:754: in function <...>',
-    '[string "@Interface/AddOns/Blizzard_ChatFrameBase/Mainline/ChatFrame.lua"]:9: in function <...>'), PRAT), nil)
+    '[string "@Interface/AddOns/Blizzard_ChatFrameBase/Mainline/ChatFrame.lua"]:9: in function <...>')), nil)
 eq("prat print", A.CallerAddon(stack(SELF,
     '[string "@Interface/AddOns/Prat-3.0/addon/addon.lua"]:754: in function <...>',
-    "Interface/AddOns/TomTom/core/core.lua:60: in function 'Print'"), PRAT), "TomTom")
-eq("prat not skipped without set", A.CallerAddon(stack(SELF,
-    '[string "@Interface/AddOns/Prat-3.0/addon/addon.lua"]:754: in function <...>')), "Prat-3.0")
+    "Interface/AddOns/TomTom/core/core.lua:60: in function 'Print'")), "TomTom")
+eq("extra skip set", A.CallerAddon(stack(SELF,
+    '[string "@Interface/AddOns/SomeChat/core.lua"]:1: in function <...>',
+    '[string "@Interface/AddOns/OpenMap/Core.lua"]:30: in function <...>'), { SomeChat = true }), "OpenMap")
+
+-- an unknown chat addon wrapping AddMessage is passed over by its function name
+eq("unknown wrapper", A.CallerAddon(stack(SELF,
+    '[string "@Interface/AddOns/FancyChat/Hooks.lua"]:20: in function \'AddMessage\'',
+    '[string "@Interface/AddOns/OpenMap/Core.lua"]:30: in function \'Print\'')), "OpenMap")
+eq("wrapper backtick form", A.CallerAddon(stack(SELF,
+    "Interface/AddOns/FancyChat/Hooks.lua:20: in function `FancyChat_AddMessage'",
+    "Interface/AddOns/TomTom/core/core.lua:60: in function <...>")), "TomTom")
+eq("wrapper only", A.CallerAddon(stack(SELF,
+    '[string "@Interface/AddOns/FancyChat/Hooks.lua"]:20: in function \'AddMessage\'')), nil)
 
 -- Blizzard only, and nothing at all
 eq("blizzard", A.CallerAddon(stack(SELF, PRINT_HANDLER, "[C]: ?")), nil)

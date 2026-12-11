@@ -18,8 +18,10 @@ Saved variable: `AddonSpamBlockDB` (per account). Slash: `/asb`, `/spamblock`.
 
 - **Who printed or showed something:** `debugstack()` lines name the addon file (`Interface/AddOns/<Folder>/...`).
   `Attribution.lua` (pure Lua, unit tested) takes the first folder that isn't this addon, `Blizzard_*`, a library
-  (`Libs/`, `LibStub`, `Ace*-3.0`, `CallbackHandler`, `ForeverCore`, `Lib*` folders) or a chat pipeline addon
-  (`db.pipeline`, default Prat-3.0). A stack through `ChatEdit_*`/`ParseText`/`SlashCmd` is a typed command: it passes
+  (`Libs/`, `LibStub`, `Ace*-3.0`, `CallbackHandler`, `ForeverCore`, `Lib*` folders) or a chat addon passing the line
+  on: a known one (`A.CHAT_ADDONS`: Prat-3.0, Chatter, Glass, Chattynator, BasicChatMods, ChatMod) or any addon line
+  running a function whose name contains `AddMessage`. This is automatic; there is no setting for it (0.1.0 had one,
+  `db.pipeline`, now cleared on load). Keep jargon like this out of the settings panel. A stack through `ChatEdit_*`/`ParseText`/`SlashCmd` is a typed command: it passes
   and starts a 2.5 s grace period. A mouse-down on any frame other than the 3D world (`GLOBAL_MOUSE_DOWN`) also
   starts a grace period.
 - **Chat (`Chat.lua`):** each chat frame's `AddMessage` is replaced by a wrapper. It is wrapped at load, then again at

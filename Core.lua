@@ -9,7 +9,6 @@
 --   window         = seconds after entering the world
 --   onReload       = whether a /reload opens the window too
 --   summary        = whether to print what was hidden when the window closes
---   pipeline       = set of folders passed over when finding who printed (chat addons that wrap every line)
 --   frames[name]   = "hide" (always hide at login) or "allow" (never hide)
 --   log            = the last LOG_MAX hidden lines and windows, newest last: { t, addon, kind, text }
 
@@ -97,8 +96,7 @@ end
 
 -- The addon behind a stack, and whether the player typed the command that led to it.
 function ns.Caller(stack)
-    local skip = ns.db and ns.db.pipeline
-    return A.CallerAddon(stack, skip, ns.Canon), A.UserInitiated(stack)
+    return A.CallerAddon(stack, nil, ns.Canon), A.UserInitiated(stack)
 end
 
 --------------------------------------------------------------------------------
@@ -261,7 +259,7 @@ local function InitDB()
     db.addons = db.addons or {}
     db.frames = db.frames or {}
     db.log = db.log or {}
-    db.pipeline = db.pipeline or { ["Prat-3.0"] = true }
+    db.pipeline = nil -- a setting of 0.1.0, now automatic
     ns.db = db
 end
 

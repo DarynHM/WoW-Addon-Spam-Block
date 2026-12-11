@@ -2,7 +2,7 @@
 --   Addons   every installed addon, with a "Block chat lines" button (Not blocked / Block at login / Block always),
 --            a "Block popups" box and what it printed or showed this session (hover a row for its last lines)
 --   Log      what was hidden, newest first, with Show (print the line or open the window again) and Allow
---   Options  the login window's length, /reload, the summary line, chat pipeline addons and the window lists
+--   Options  the login window's length, /reload, the summary line and the windows picked by name
 
 local ADDON, ns = ...
 
@@ -440,29 +440,7 @@ local function BuildOptionsPage(page)
     summary:SetPoint("TOPLEFT", 20, y)
     y = y - 40
 
-    local pipeLabel = Text(page, "GameFontNormal", "Chat addons that pass on every line")
-    pipeLabel:SetPoint("TOPLEFT", 20, y)
-    local pipeHelp = Text(page, "GameFontHighlightSmall",
-        "Passed over when working out which addon printed a line (folder names, separated by commas).")
-    pipeHelp:SetPoint("TOPLEFT", 20, y - 18)
-    pipeHelp:SetPoint("RIGHT", -20, 0)
-    local pipe = Input(page, 320)
-    pipe:SetPoint("TOPLEFT", 26, y - 38)
-    local function SavePipe(self)
-        local set = {}
-        for name in self:GetText():gmatch("[^,]+") do
-            name = name:match("^%s*(.-)%s*$")
-            if name ~= "" then set[ns.Canon(name)] = true end
-        end
-        ns.db.pipeline = set
-        self:SetText(SetToList(set))
-        self:ClearFocus()
-    end
-    pipe:SetScript("OnEnterPressed", SavePipe)
-    pipe:SetScript("OnEditFocusLost", function(self) self:SetText(SetToList(ns.db.pipeline)) end)
-    y = y - 76
-
-    local framesLabel = Text(page, "GameFontNormal", "Windows by name")
+    local framesLabel = Text(page, "GameFontNormal", "Windows you picked")
     framesLabel:SetPoint("TOPLEFT", 20, y)
     local framesText = Text(page, "GameFontHighlightSmall")
     framesText:SetPoint("TOPLEFT", 20, y - 18)
@@ -488,12 +466,11 @@ local function BuildOptionsPage(page)
         slider.syncing = false
         reload:SetChecked(db.onReload)
         summary:SetChecked(db.summary)
-        if not pipe:HasFocus() then pipe:SetText(SetToList(db.pipeline)) end
         local hide, allow = {}, {}
         for name, rule in pairs(db.frames) do
             if rule == "hide" then hide[name] = true else allow[name] = true end
         end
-        framesText:SetText(("Always hidden at login: %s\nNever hidden: %s"):format(
+        framesText:SetText(("Always hidden at login (picked with /asb hide): %s\nNever hidden (allowed from the Log): %s"):format(
             next(hide) and SetToList(hide):gsub("|", "||") or "none",
             next(allow) and SetToList(allow):gsub("|", "||") or "none"))
     end

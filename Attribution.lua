@@ -4,8 +4,10 @@
 -- A call stack (debugstack()) has one line per function, and a function from an addon names its file:
 --   [string "@Interface/AddOns/RoadToSixty/Core.lua"]:147: in function 'Print'
 --   Interface\AddOns\RoadToSixty\Core.lua:147: in function <...>
--- The first line from an addon that is not this one, not Blizzard's, not a library and not a chat pipeline addon
--- (Prat-3.0, which sits between every printer and the chat frame) is the caller.
+-- The first line from an addon that is not this one, not Blizzard's, not a library and not a chat addon passing the
+-- line on is the caller. Chat addons such as Prat-3.0 wrap the chat frame's AddMessage, so they sit between every
+-- printer and the chat frame: they are known by name (CHAT_ADDONS), and any addon line running a function called
+-- AddMessage is taken for such a wrapper too.
 
 local _, ns = ...
 ns = ns or {}
@@ -24,6 +26,11 @@ local LIBRARY_LINE = {
     "[/\\]Ace%w*%-3%.0",
     "[/\\]CallbackHandler",
     "[/\\]ForeverCore",
+}
+
+-- Chat addons that pass on every chat line: never taken for the addon that printed it.
+A.CHAT_ADDONS = {
+    ["Prat-3.0"] = true, Chatter = true, Glass = true, Chattynator = true, BasicChatMods = true, ChatMod = true,
 }
 
 -- Blizzard functions that run a line the player typed: a slash command's reply is the player's own doing.
@@ -50,10 +57,16 @@ function A.IsBlizzard(folder)
     return folder:find("^Blizzard_") ~= nil
 end
 
--- Whether a line from folder says nothing about the caller. skip: set of folder names to pass over (chat pipeline).
+-- Whether a stack line runs a function called AddMessage: a chat frame wrapper, passing the line on.
+function A.IsWrapperLine(line)
+    local where = line:match(":%d+: in (.*)$")
+    return where ~= nil and where:find("AddMessage", 1, true) ~= nil
+end
+
+-- Whether a line from folder says nothing about the caller. skip: optional extra set of folder names to pass over.
 function A.Skipped(folder, line, skip)
-    return folder == A.SELF or A.IsBlizzard(folder) or (skip and skip[folder]) or A.IsLibraryLine(line)
-        or A.IsLibraryFolder(folder) or false
+    return folder == A.SELF or A.IsBlizzard(folder) or A.CHAT_ADDONS[folder] or (skip and skip[folder])
+        or A.IsLibraryLine(line) or A.IsLibraryFolder(folder) or A.IsWrapperLine(line) or false
 end
 
 -- The addon behind stack, or nil when there is none (Blizzard's own chat, a server message).
