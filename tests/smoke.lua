@@ -237,6 +237,18 @@ ns.StartPicker()
 catcher._scripts.OnMouseDown(catcher, "RightButton")
 eq("right-click cancels", catcher:IsShown(), false)
 
+-- Secret values: a secret line passes untouched even from a blocked addon (it can't be inspected), and a secret
+-- call stack names no addon.
+issecretvalue = function(v) return v == "<secret>" end
+ns.SetRule("RoadToSixty", "chat", "always")
+currentStack = From("RoadToSixty")
+ChatFrame1:AddMessage("<secret>")
+eq("secret line passes", printed[#printed], "<secret>")
+currentStack = "<secret>"
+ChatFrame1:AddMessage("plain line, secret stack")
+eq("secret stack passes", printed[#printed], "plain line, secret stack")
+issecretvalue = nil
+
 -- Options panel builds and refreshes
 ns.OpenOptions()
 SlashCmdList.ADDONSPAMBLOCK("test")

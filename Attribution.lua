@@ -36,6 +36,16 @@ A.CHAT_ADDONS = {
 -- Blizzard functions that run a line the player typed: a slash command's reply is the player's own doing.
 local USER_INPUT = { "ChatEdit_", "ParseText", "SendText", "SlashCmd", "ExecuteChatLine", "ChatFrameEditBox" }
 
+-- Secret values: Forever has them, as retail does. Chat text from events and even debugstack() can be a secret
+-- string, and comparing one or calling a string method on it is an error while this addon's code runs. issecretvalue
+-- says which values are secret; where it is missing, a guarded comparison tells.
+local function CompareEmpty(v) return v == "" end
+function A.IsSecret(v)
+    local check = _G.issecretvalue
+    if check then return check(v) and true or false end
+    return not pcall(CompareEmpty, v)
+end
+
 -- The addon folder a stack line (or a source location such as "Interface/AddOns/Foo/Foo.lua:12") names, or nil.
 function A.Folder(line)
     return line and line:match("AddOns[/\\]([^/\\]+)[/\\]")
@@ -73,7 +83,7 @@ end
 --   skip:  set of folder names to pass over
 --   canon: optional function(folder) -> the installed folder's exact name, for paths in another case
 function A.CallerAddon(stack, skip, canon)
-    if type(stack) ~= "string" then return nil end
+    if type(stack) ~= "string" or A.IsSecret(stack) then return nil end
     for line in stack:gmatch("[^\n]+") do
         local folder = A.Folder(line)
         if folder then
@@ -86,7 +96,7 @@ end
 
 -- Whether stack runs through Blizzard's handling of a typed chat line or slash command.
 function A.UserInitiated(stack)
-    if type(stack) ~= "string" then return false end
+    if type(stack) ~= "string" or A.IsSecret(stack) then return false end
     for line in stack:gmatch("[^\n]+") do
         local folder = A.Folder(line)
         if not folder or A.IsBlizzard(folder) then

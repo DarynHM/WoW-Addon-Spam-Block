@@ -38,7 +38,7 @@ end
 local function Owner(frame)
     if HAS_SOURCE then
         local ok, location = pcall(frame.GetSourceLocation, frame)
-        if ok and type(location) == "string" then
+        if ok and type(location) == "string" and not A.IsSecret(location) then
             local folder = A.Folder(location)
             if folder then
                 folder = ns.Canon(folder)

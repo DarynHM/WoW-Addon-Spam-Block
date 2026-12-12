@@ -112,5 +112,15 @@ eq("name nil", A.OwnerByName(nil, folders), nil)
 eq("source", A.Folder("Interface/AddOns/SmoothExperienceBar/WhatsNew.lua:88"), "SmoothExperienceBar")
 eq("source @", A.Folder("@Interface\\AddOns\\NodeSight\\WhatsNew.lua:212"), "NodeSight")
 
+-- secret values: never read
+_G.issecretvalue = function(v) return v == "<secret>" end
+eq("secret flagged", A.IsSecret("<secret>"), true)
+eq("plain not secret", A.IsSecret("hello"), false)
+eq("secret stack has no caller", A.CallerAddon("<secret>"), nil)
+eq("secret stack not user", A.UserInitiated("<secret>"), false)
+_G.issecretvalue = nil
+-- without issecretvalue, a plain string still reads as not secret
+eq("fallback plain", A.IsSecret("hello"), false)
+
 print(("%d passed, %d failed"):format(passed, failed))
 if failed > 0 then os.exit(1) end

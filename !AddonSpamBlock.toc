@@ -2,7 +2,7 @@
 ## Title: Addon Spam Block
 ## Notes: Hides login chat lines and What's New windows from the addons you pick. /asb
 ## Author: DarynHM
-## Version: 0.1.0
+## Version: 0.1.1
 ## SavedVariables: AddonSpamBlockDB
 
 Attribution.lua

@@ -47,6 +47,13 @@ Saved variable: `AddonSpamBlockDB` (per account). Slash: `/asb`, `/spamblock`.
 - **Login window:** from load until `db.window` (default 60) seconds after the first PLAYER_ENTERING_WORLD; a /reload
   counts unless `db.onReload` is off.
 
+## Secret values (Forever has them)
+
+Other players' chat text reaching `AddMessage`, and `debugstack()` itself, can be secret strings: comparing one or
+calling a string method on it errors while our code runs (0.1.0 hit both: `passText == text` in `Chat.lua`,
+`stack:gmatch` in `Attribution.lua`). `A.IsSecret` (`issecretvalue`, or a guarded comparison) is checked first: a secret
+line passes through untouched, and a secret stack names no addon. Check any new Blizzard-sourced string the same way.
+
 ## Known behaviour
 
 - Leatrix_Plus restores chat history through `AddMessage` after a /reload, so it shows many lines in the list. Those
