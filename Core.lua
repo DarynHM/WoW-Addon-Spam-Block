@@ -311,10 +311,15 @@ local function Diagnose()
     ns.Print(("GetSourceLocation: %s"):format(UIParent.GetSourceLocation and "yes" or "no"))
     ns.Print(("GetMouseFoci: %s, GLOBAL_MOUSE_DOWN: %s"):format(GetMouseFoci and "yes" or "no",
         events:IsEventRegistered("GLOBAL_MOUSE_DOWN") and "yes" or "no"))
+    ns.Print(("issecretvalue: %s"):format(issecretvalue and "yes" or "no"))
     ns.Print(("StaticPopup_Show: %s, ChatEdit_SendText: %s"):format(StaticPopup_Show and "yes" or "no",
         ChatEdit_SendText and "yes" or "no"))
-    local line = (debugstack(1, 1, 0) or ""):gsub("\n", ""):gsub("|", "||")
-    ns.Print("stack line: " .. line)
+    local stack = debugstack(1, 1, 0) or ""
+    if A.IsSecret(stack) then
+        ns.Print("stack line: (secret)")
+    else
+        ns.Print("stack line: " .. stack:gsub("\n", ""):gsub("|", "||"))
+    end
     ns.Print(("login window %s, chat frames wrapped: %d"):format(ns.loginOpen and "open" or "closed",
         ns.WrappedCount and ns.WrappedCount() or 0))
 end

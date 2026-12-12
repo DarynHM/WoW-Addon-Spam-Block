@@ -15,13 +15,19 @@ local ours = setmetatable({}, { __mode = "k" }) -- our wrapper functions
 local wrappedFrames = setmetatable({}, { __mode = "k" })
 local queue = {} -- lines from before the settings loaded: { frame, folder, n, args }
 
--- The line an outer copy of the wrapper has checked and is passing on.
+-- The line an outer copy of the wrapper has checked and is passing on. Never a secret value.
 local passFrame, passText
+
+local IsSecret = ns.Attribution.IsSecret
 
 local function MakeWrapper(prev)
     local function wrapper(self, text, ...)
-        if ns.bypass or type(text) ~= "string" or (passFrame == self and passText == text)
-            or not ns.ChatWatched() then
+        -- A secret line (other players' chat, on some clients) can't even be compared: it passes untouched. Addons'
+        -- own lines are never secret.
+        if ns.bypass or type(text) ~= "string" or IsSecret(text) or not ns.ChatWatched() then
+            return prev(self, text, ...)
+        end
+        if passFrame == self and passText == text then
             return prev(self, text, ...)
         end
         local folder, user = ns.Caller(debugstack(2, 30, 10))
