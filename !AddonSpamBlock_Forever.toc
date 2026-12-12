@@ -4,6 +4,7 @@
 ## Author: DarynHM
 ## Version: @project-version@
 ## X-Website: https://github.com/DarynHM/WoW-Addon-Spam-Block
+## X-Curse-Project-ID: 1869976
 ## SavedVariables: AddonSpamBlockDB
 
 Attribution.lua

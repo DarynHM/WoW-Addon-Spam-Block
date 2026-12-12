@@ -55,7 +55,7 @@ Saved variable: `AddonSpamBlockDB` (per account). Slash: `/asb`, `/spamblock`.
   the AddOns list shows the raw token; that's expected.
 - **To release:** add a section to `CHANGELOG.md`, commit, then `git tag -a vX.Y.Z -m "Addon Spam Block X.Y.Z"` and push
   `main` and the tag (only when the user says so). `.github/workflows/release.yml` builds the zip, makes the GitHub
-  release and uploads to CurseForge (project ID in `## X-Curse-Project-ID`, token in the `CF_API_TOKEN` repo secret;
+  release and uploads to CurseForge (project 1869976, `## X-Curse-Project-ID` in both TOCs, token in the `CF_API_TOKEN` repo secret;
   without it the packager skips CurseForge).
 - `.pkgmeta` leaves out `tests`, `art`, `dist` and the docs. `dist/` (git-ignored) holds hand-built zips.
 
