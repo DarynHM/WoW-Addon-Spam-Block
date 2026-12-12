@@ -122,5 +122,28 @@ _G.issecretvalue = nil
 -- without issecretvalue, a plain string still reads as not secret
 eq("fallback plain", A.IsSecret("hello"), false)
 
+-- Release packaging: !AddonSpamBlock.toc (fallback) and !AddonSpamBlock_Forever.toc (WowUp Hub's Forever flavour)
+-- must stay identical, every listed file must exist, and the version is the packager's token.
+do
+    local function read(path)
+        local f = io.open(path, "rb")
+        if not f then return nil end
+        local s = f:read("*a"):gsub("\r", "")
+        f:close()
+        return s
+    end
+    local base, forever = read("!AddonSpamBlock.toc"), read("!AddonSpamBlock_Forever.toc")
+    eq("toc exists", base ~= nil, true)
+    eq("forever toc exists", forever ~= nil, true)
+    eq("tocs identical", base == forever, true)
+    for line in (base or ""):gmatch("[^\n]+") do
+        if not line:match("^#") and line:match("%S") then
+            local file = line:match("^%s*(.-)%s*$")
+            eq("toc file exists: " .. file, read(file) ~= nil, true)
+        end
+    end
+    eq("toc version token", (base or ""):match("\n## Version: @project%-version@\n") ~= nil, true)
+end
+
 print(("%d passed, %d failed"):format(passed, failed))
 if failed > 0 then os.exit(1) end
