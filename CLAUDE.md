@@ -7,7 +7,7 @@ Saved variable: `AddonSpamBlockDB` (per account). Slash: `/asb`, `/spamblock`.
 ## Working rules
 
 - **Edit the repo, then copy to the game.** Source of truth: this repo. After a change,
-  copy `*.lua` and `!AddonSpamBlock.toc` to `<WoW folder>\_forever_\Interface\AddOns\!AddonSpamBlock`.
+  copy `*.lua`, `!AddonSpamBlock.toc` and `!AddonSpamBlock_Forever.toc` to `<WoW folder>\_forever_\Interface\AddOns\!AddonSpamBlock`.
   Never edit the game folder directly.
 - **Test before deploying:** `luajit tests/run.lua` (attribution logic) and `luajit tests/smoke.lua` (the whole addon
   against stubbed WoW globals). Compile-check every file with `luajit -b <file> /dev/null`.
@@ -46,6 +46,18 @@ Saved variable: `AddonSpamBlockDB` (per account). Slash: `/asb`, `/spamblock`.
   while picking and reopens on the Options page, which lists picked windows with Remove.
 - **Login window:** from load until `db.window` (default 60) seconds after the first PLAYER_ENTERING_WORLD; a /reload
   counts unless `db.onReload` is off.
+
+## Releasing (CurseForge and WowUp Hub)
+
+- **Two identical TOCs:** `!AddonSpamBlock_Forever.toc` is how WowUp Hub recognises WoW Forever; `!AddonSpamBlock.toc`
+  is the fallback. Edit both together; `tests/run.lua` fails if they differ.
+- **Version:** the TOCs say `## Version: @project-version@`, which the BigWigs packager replaces with the tag. Locally
+  the AddOns list shows the raw token; that's expected.
+- **To release:** add a section to `CHANGELOG.md`, commit, then `git tag -a vX.Y.Z -m "Addon Spam Block X.Y.Z"` and push
+  `main` and the tag (only when the user says so). `.github/workflows/release.yml` builds the zip, makes the GitHub
+  release and uploads to CurseForge (project ID in `## X-Curse-Project-ID`, token in the `CF_API_TOKEN` repo secret;
+  without it the packager skips CurseForge).
+- `.pkgmeta` leaves out `tests`, `art`, `dist` and the docs. `dist/` (git-ignored) holds hand-built zips.
 
 ## Secret values (Forever has them)
 

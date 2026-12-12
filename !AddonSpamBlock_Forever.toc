@@ -1,0 +1,13 @@
+## Interface: 16001
+## Title: Addon Spam Block
+## Notes: Hides login chat lines and What's New windows from the addons you pick. /asb
+## Author: DarynHM
+## Version: @project-version@
+## X-Website: https://github.com/DarynHM/WoW-Addon-Spam-Block
+## SavedVariables: AddonSpamBlockDB
+
+Attribution.lua
+Core.lua
+Chat.lua
+Popups.lua
+Options.lua
